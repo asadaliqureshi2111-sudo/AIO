@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Violet AI</title>
+
+<style>
+:root{
+  --bg:#050505;
+  --panel:#0c0c0f;
+  --purple:#7b3cff;
+  --purple-soft:#a277ff;
+  --text:#eaeaf0;
+  --glass:rgba(255,255,255,0.05);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI, sans-serif;}
+
+body{
+  background: radial-gradient(circle at 30% 20%, #14002a, #050505 60%);
+  color:var(--text);
+  height:100vh;
+  display:flex;
+}
+
+/* SIDEBAR */
+
+.sidebar{
+  width:260px;
+  background:var(--panel);
+  border-right:1px solid rgba(255,255,255,0.05);
+  display:flex;
+  flex-direction:column;
+}
+
+.logo{
+  padding:20px;
+  font-weight:700;
+  font-size:20px;
+  color:var(--purple-soft);
+  text-align:center;
+  border-bottom:1px solid rgba(255,255,255,0.05);
+}
+
+.new-chat{
+  margin:15px;
+  padding:12px;
+  border:none;
+  background:linear-gradient(45deg,var(--purple),var(--purple-soft));
+  color:white;
+  border-radius:10px;
+  cursor:pointer;
+  font-weight:600;
+  transition:0.2s;
+}
+
+.new-chat:hover{opacity:0.85}
+
+.chat-list{
+  overflow-y:auto;
+  flex:1;
+}
+
+.chat-item{
+  padding:12px 16px;
+  cursor:pointer;
+  border-bottom:1px solid rgba(255,255,255,0.03);
+}
+
+.chat-item:hover{
+  background:var(--glass);
+}
+
+.chat-item.active{
+  background:rgba(123,60,255,0.15);
+}
+
+/* MAIN */
+
+.main{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+}
+
+/* HEADER */
+
+.header{
+  padding:16px 25px;
+  border-bottom:1px solid rgba(255,255,255,0.05);
+  font-weight:600;
+  letter-spacing:1px;
+  background:rgba(0,0,0,0.4);
+}
+
+/* CHAT AREA */
+
+.chat-area{
+  flex:1;
+  padding:25px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+}
+
+/* MESSAGES */
+
+.message{
+  max-width:70%;
+  padding:14px 18px;
+  border-radius:14px;
+  backdrop-filter: blur(10px);
+  animation:fade .2s ease-in;
+}
+
+.user{
+  align-self:flex-end;
+  background:linear-gradient(45deg,var(--purple),var(--purple-soft));
+  color:white;
+}
+
+.bot{
+  align-self:flex-start;
+  background:var(--glass);
+  border:1px solid rgba(255,255,255,0.05);
+}
+
+.time{
+  font-size:10px;
+  opacity:0.5;
+  margin-top:5px;
+}
+
+@keyframes fade{
+  from{opacity:0;transform:translateY(6px)}
+  to{opacity:1}
+}
+
+/* INPUT */
+
+.input-area{
+  padding:15px;
+  display:flex;
+  gap:10px;
+  border-top:1px solid rgba(255,255,255,0.05);
+  background:rgba(0,0,0,0.4);
+}
+
+textarea{
+  flex:1;
+  resize:none;
+  border:none;
+  padding:14px;
+  border-radius:12px;
+  background:var(--panel);
+  color:white;
+  outline:none;
+}
+
+.send-btn{
+  background:linear-gradient(45deg,var(--purple),var(--purple-soft));
+  border:none;
+  padding:0 20px;
+  border-radius:12px;
+  color:white;
+  font-weight:600;
+  cursor:pointer;
+}
+
+/* TYPING */
+
+.typing{
+  font-size:13px;
+  opacity:0.6;
+}
+
+/* MOBILE */
+
+@media(max-width:768px){
+  .sidebar{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo">VIOLET AI</div>
+  <button class="new-chat" onclick="newChat()">+ New Chat</button>
+  <div class="chat-list" id="chatList"></div>
+</div>
+
+<div class="main">
+  <div class="header">AI Assistant</div>
+  <div class="chat-area" id="chatArea"></div>
+
+  <div class="input-area">
+    <textarea id="input" rows="1" placeholder="Type a message..."></textarea>
+    <button class="send-btn" onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+let chats = JSON.parse(localStorage.getItem("violet_chats")) || {};
+let currentChat = null;
+
+function saveChats(){
+  localStorage.setItem("violet_chats", JSON.stringify(chats));
+}
+
+function newChat(){
+  const id = "chat_" + Date.now();
+  chats[id] = [];
+  currentChat = id;
+  saveChats();
+  renderChats();
+  renderMessages();
+}
+
+function renderChats(){
+  const list = document.getElementById("chatList");
+  list.innerHTML = "";
+  Object.keys(chats).reverse().forEach(id=>{
+    const item = document.createElement("div");
+    item.className="chat-item"+(id===currentChat?" active":"");
+    item.textContent = chats[id][0]?.text?.slice(0,20) || "New Chat";
+    item.onclick=()=>{
+      currentChat=id;
+      renderChats();
+      renderMessages();
+    };
+    list.appendChild(item);
+  });
+}
+
+function renderMessages(){
+  const area = document.getElementById("chatArea");
+  area.innerHTML="";
+  if(!currentChat) return;
+  chats[currentChat].forEach(msg=>{
+    const div=document.createElement("div");
+    div.className="message "+msg.role;
+    div.innerHTML = msg.text + `<div class="time">${msg.time}</div>`;
+    area.appendChild(div);
+  });
+  area.scrollTop = area.scrollHeight;
+}
+
+function addMessage(role,text){
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  chats[currentChat].push({role,text,time});
+  saveChats();
+  renderMessages();
+}
+
+function fakeAIResponse(userText){
+  const responses = [
+    "Interesting thought.",
+    "Tell me more.",
+    "I'm analyzing that...",
+    "That’s a powerful idea.",
+    "Let’s explore deeper."
+  ];
+  return responses[Math.floor(Math.random()*responses.length)];
+}
+
+function sendMessage(){
+  const input = document.getElementById("input");
+  const text = input.value.trim();
+  if(!text) return;
+  if(!currentChat) newChat();
+
+  addMessage("user",text);
+  input.value="";
+
+  const typing = document.createElement("div");
+  typing.className="typing";
+  typing.id="typing";
+  typing.textContent="AI is typing...";
+  document.getElementById("chatArea").appendChild(typing);
+
+  setTimeout(()=>{
+    typing.remove();
+    addMessage("bot", fakeAIResponse(text));
+  },800);
+}
+
+document.getElementById("input").addEventListener("keydown",e=>{
+  if(e.key==="Enter" && !e.shiftKey){
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+renderChats();
+</script>
+</body>
+</html>
